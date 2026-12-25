@@ -1,121 +1,760 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const El3AlmeyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class AppColors {
+  static const background = Color(0xFF071321);
+  static const surface = Color(0xFF101F31);
+  static const surfaceAlt = Color(0xFF172A40);
+  static const blue = Color(0xFF39A9FF);
+  static const blueDark = Color(0xFF173E60);
+  static const text = Color(0xFFF2F7FC);
+  static const muted = Color(0xFF91A4B8);
+  static const green = Color(0xFF36D399);
+  static const orange = Color(0xFFFFB454);
+  static const red = Color(0xFFFF6B78);
+}
 
-  // This widget is the root of your application.
+class El3AlmeyApp extends StatelessWidget {
+  const El3AlmeyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'El3Almey Download Manager',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: AppColors.background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.blue,
+          brightness: Brightness.dark,
+          surface: AppColors.surface,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.background,
+          foregroundColor: AppColors.text,
+          elevation: 0,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.background,
+          hintStyle: const TextStyle(color: AppColors.muted),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 15,
+            vertical: 15,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: Color(0xFF263B51)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: AppColors.blue, width: 1.4),
+          ),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const MainShell(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<MainShell> createState() => _MainShellState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _MainShellState extends State<MainShell> {
+  int selected = 0;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  static const titles = [
+    'Dashboard',
+    'Downloads',
+    'Playlists',
+    'Media Player',
+    'History',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const DashboardScreen(),
+      const EmptyPage(
+        icon: Icons.downloading_rounded,
+        title: 'No downloads yet',
+        message: 'Your active and completed downloads will appear here.',
+      ),
+      const EmptyPage(
+        icon: Icons.queue_music_rounded,
+        title: 'No playlists yet',
+        message: 'Your playlist downloads will appear here.',
+      ),
+      const EmptyPage(
+        icon: Icons.play_circle_outline_rounded,
+        title: 'Your media library is empty',
+        message: 'Downloaded media will be available here for playback.',
+      ),
+      const EmptyPage(
+        icon: Icons.history_rounded,
+        title: 'No download history',
+        message: 'Your completed and failed download records will appear here.',
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: AppColors.blue,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.download_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 11),
+            Text(
+              titles[selected],
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              backgroundColor: AppColors.surface,
+              showDragHandle: true,
+              builder: (_) => const SettingsSheet(),
+            ),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: IndexedStack(index: selected, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selected,
+        onDestinationSelected: (value) => setState(() => selected = value),
+        backgroundColor: AppColors.surface,
+        indicatorColor: AppColors.blueDark,
+        height: 70,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_rounded),
+            selectedIcon: Icon(Icons.grid_view_rounded, color: AppColors.blue),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.download_outlined),
+            selectedIcon: Icon(Icons.download_rounded, color: AppColors.blue),
+            label: 'Downloads',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.queue_music_outlined),
+            selectedIcon: Icon(Icons.queue_music_rounded, color: AppColors.blue),
+            label: 'Playlists',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.play_circle_outline_rounded),
+            selectedIcon: Icon(Icons.play_circle_fill_rounded, color: AppColors.blue),
+            label: 'Player',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_rounded),
+            selectedIcon: Icon(Icons.history_rounded, color: AppColors.blue),
+            label: 'History',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  final urlController = TextEditingController();
+  String type = 'Video';
+
+  @override
+  void dispose() {
+    urlController.dispose();
+    super.dispose();
+  }
+
+  void startDownload() {
+    final url = Uri.tryParse(urlController.text.trim());
+    if (url == null || !url.hasScheme || url.host.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid video or playlist URL.')),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'The interface is ready. The Android download engine is not connected yet.',
+        ),
+        duration: Duration(seconds: 4),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      children: [
+        const Text(
+          'Everything in one place',
+          style: TextStyle(color: AppColors.muted, fontSize: 13),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'Welcome back',
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 27,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 21),
+        const Row(
           children: [
-            const Text('You have pushed the button this many times:'),
+            Expanded(
+              child: StatCard(
+                title: 'Total',
+                value: '0',
+                icon: Icons.video_library_outlined,
+                color: AppColors.blue,
+              ),
+            ),
+            SizedBox(width: 11),
+            Expanded(
+              child: StatCard(
+                title: 'Active',
+                value: '0',
+                icon: Icons.downloading_rounded,
+                color: AppColors.orange,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 11),
+        const Row(
+          children: [
+            Expanded(
+              child: StatCard(
+                title: 'Completed',
+                value: '0',
+                icon: Icons.check_circle_outline_rounded,
+                color: AppColors.green,
+              ),
+            ),
+            SizedBox(width: 11),
+            Expanded(
+              child: StatCard(
+                title: 'Failed',
+                value: '0',
+                icon: Icons.error_outline_rounded,
+                color: AppColors.red,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 23),
+        const SectionHeading(
+          title: 'Quick Download',
+          subtitle: 'Paste a link to get started',
+        ),
+        const SizedBox(height: 13),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: const Color(0xFF20364D)),
+          ),
+          child: Column(
+            children: [
+              TextField(
+                controller: urlController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  hintText: 'Paste video or playlist URL',
+                  prefixIcon: Icon(Icons.link_rounded, color: AppColors.blue),
+                ),
+              ),
+              const SizedBox(height: 13),
+              Row(
+                children: [
+                  Expanded(
+                    child: TypeButton(
+                      title: 'Video',
+                      icon: Icons.videocam_outlined,
+                      selected: type == 'Video',
+                      onTap: () => setState(() => type = 'Video'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TypeButton(
+                      title: 'Audio',
+                      icon: Icons.headphones_rounded,
+                      selected: type == 'Audio',
+                      onTap: () => setState(() => type = 'Audio'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Format & quality',
+                          style: TextStyle(color: AppColors.muted, fontSize: 12),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'MP4  ·  1080p',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      backgroundColor: AppColors.surface,
+                      showDragHandle: true,
+                      builder: (_) => const AdvancedOptionsSheet(),
+                    ),
+                    child: const Text('Advanced options'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 51,
+                child: FilledButton.icon(
+                  onPressed: startDownload,
+                  icon: const Icon(Icons.download_rounded),
+                  label: const Text(
+                    'Start Download',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.blue,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 23),
+        const SectionHeading(
+          title: 'Overview',
+          subtitle: 'Your device at a glance',
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: const Color(0xFF20364D)),
+          ),
+          child: const Column(
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.speed_rounded, color: AppColors.blue),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Download speed')),
+                  Text('0 KB/s', style: TextStyle(fontWeight: FontWeight.w700)),
+                ],
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Divider(height: 1, color: Color(0xFF263B51)),
+              ),
+              Row(
+                children: [
+                  Icon(Icons.storage_rounded, color: AppColors.blue),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Storage used')),
+                  Text(
+                    'Not available yet',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 23),
+        const SectionHeading(
+          title: 'Recent downloads',
+          subtitle: 'Your latest activity',
+        ),
+        const SizedBox(height: 12),
+        const EmptyState(
+          icon: Icons.download_for_offline_outlined,
+          title: 'No downloads yet',
+          message: 'Your downloaded videos and audio will appear here.',
+        ),
+      ],
+    );
+  }
+}
+
+class StatCard extends StatelessWidget {
+  const StatCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF20364D)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 19),
+              const Spacer(),
+              Text(
+                value,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SectionHeading extends StatelessWidget {
+  const SectionHeading({super.key, required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+class TypeButton extends StatelessWidget {
+  const TypeButton({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.blueDark : AppColors.background,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? AppColors.blue : const Color(0xFF263B51),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: selected ? AppColors.blue : AppColors.muted),
+              const SizedBox(width: 7),
+              Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.text : AppColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyPage extends StatelessWidget {
+  const EmptyPage({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(30),
+        child: EmptyState(icon: icon, title: title, message: message),
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 68,
+          height: 68,
+          decoration: const BoxDecoration(
+            color: AppColors.blueDark,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: AppColors.blue, size: 31),
+        ),
+        const SizedBox(height: 15),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: 13,
+            height: 1.5,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class AdvancedOptionsSheet extends StatelessWidget {
+  const AdvancedOptionsSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(22, 8, 22, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Advanced options', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+            SizedBox(height: 5),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Additional download preferences.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+            SizedBox(height: 18),
+            SettingsRow(
+              icon: Icons.subtitles_outlined,
+              title: 'Subtitles',
+              subtitle: 'Subtitle controls will be connected to the download engine.',
+            ),
+            SettingsRow(
+              icon: Icons.playlist_play_rounded,
+              title: 'Playlist options',
+              subtitle: 'Playlist controls will be enabled for playlist links.',
+            ),
+            SettingsRow(
+              icon: Icons.high_quality_outlined,
+              title: 'Video quality',
+              subtitle: 'Quality selection will be added in the next interface step.',
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+}
+
+class SettingsSheet extends StatelessWidget {
+  const SettingsSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(22, 8, 22, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Settings', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+            SizedBox(height: 18),
+            SettingsRow(
+              icon: Icons.palette_outlined,
+              title: 'Appearance',
+              subtitle: 'Dark theme',
+            ),
+            SettingsRow(
+              icon: Icons.folder_outlined,
+              title: 'Storage',
+              subtitle: 'Download location and file management',
+            ),
+            SettingsRow(
+              icon: Icons.info_outline_rounded,
+              title: 'About',
+              subtitle: 'El3Almey Download Manager · Mobile',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SettingsRow extends StatelessWidget {
+  const SettingsRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.blueDark,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.blue, size: 21),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
