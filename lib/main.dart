@@ -100,7 +100,8 @@ class AppSplashScreen extends StatefulWidget {
   State<AppSplashScreen> createState() => _AppSplashScreenState();
 }
 
-class _AppSplashScreenState extends State<AppSplashScreen> with SingleTickerProviderStateMixin {
+class _AppSplashScreenState extends State<AppSplashScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
@@ -108,17 +109,25 @@ class _AppSplashScreenState extends State<AppSplashScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: .82, end: 1).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+    _scale = Tween<double>(begin: .84, end: 1).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
     _controller.forward();
     Future.delayed(const Duration(milliseconds: 2200), () {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(PageRouteBuilder(
-        pageBuilder: (_, __, ___) => const MainShell(),
-        transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
-        transitionDuration: const Duration(milliseconds: 350),
-      ));
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) => const MainShell(),
+          transitionsBuilder: (_, animation, __, child) =>
+              FadeTransition(opacity: animation, child: child),
+          transitionDuration: const Duration(milliseconds: 350),
+        ),
+      );
     });
   }
 
@@ -130,39 +139,67 @@ class _AppSplashScreenState extends State<AppSplashScreen> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF123F78), AppColors.background, AppColors.backgroundDeep],
-          stops: [0, .55, 1],
+        backgroundColor: AppColors.background,
+        body: SizedBox.expand(
+          child: DecoratedBox(
+            decoration: const BoxDecoration(color: AppColors.background),
+            child: SafeArea(
+              child: FadeTransition(
+                opacity: _fade,
+                child: ScaleTransition(
+                  scale: _scale,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: const [
+                      Spacer(),
+                      AppLogo(size: 142, glow: true),
+                      SizedBox(height: 27),
+                      Text(
+                        'El3Almey',
+                        style: TextStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: .3,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'DOWNLOAD MANAGER',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.bluePale,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2.8,
+                        ),
+                      ),
+                      Spacer(),
+                      Text(
+                        'Download Faster. Enjoy More.',
+                        style: TextStyle(color: AppColors.muted, fontSize: 13),
+                      ),
+                      SizedBox(height: 24),
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.3,
+                          color: AppColors.blueLight,
+                        ),
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Initializing...',
+                        style: TextStyle(color: AppColors.subtle, fontSize: 12),
+                      ),
+                      SizedBox(height: 34),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
-      child: SafeArea(child: FadeTransition(
-        opacity: _fade,
-        child: ScaleTransition(scale: _scale, child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Spacer(),
-            AppLogo(size: 142, glow: true),
-            SizedBox(height: 28),
-            Text('El3Almey', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: .3)),
-            SizedBox(height: 6),
-            Text('DOWNLOAD MANAGER', style: TextStyle(fontSize: 12, color: AppColors.bluePale, fontWeight: FontWeight.w700, letterSpacing: 3)),
-            Spacer(),
-            Text('Download Faster. Enjoy More.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
-            SizedBox(height: 24),
-            SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.3, color: AppColors.blueLight)),
-            SizedBox(height: 12),
-            Text('Initializing...', style: TextStyle(color: AppColors.subtle, fontSize: 12)),
-            SizedBox(height: 34),
-          ],
-        )),
-      )),
-    ),
-  );
+      );
 }
 
 class AppLogo extends StatelessWidget {
@@ -197,7 +234,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const DashboardScreen(),
+      DashboardScreen(onOpenDownloads: () => setState(() => selected = 1)),
       const DownloadsScreen(),
       const PlaylistsScreen(),
       const PlayerScreen(),
@@ -245,125 +282,215 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
-  @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
-}
-
-class _DashboardScreenState extends State<DashboardScreen> {
-  final urlController = TextEditingController();
-  String type = 'Video';
-  String format = 'MP4';
-  String quality = '1080p';
-
-  @override
-  void dispose() {
-    urlController.dispose();
-    super.dispose();
-  }
-
-  void startDownload() {
-    final uri = Uri.tryParse(urlController.text.trim());
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid video or playlist URL.')));
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('The interface is ready. The Android download engine is not connected yet.'),
-      duration: Duration(seconds: 4),
-    ));
-  }
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({super.key, required this.onOpenDownloads});
+  final VoidCallback onOpenDownloads;
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-    children: [
-      Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 18, 20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF174D8C), AppColors.surface, AppColors.surface]),
-          border: Border.all(color: AppColors.blue.withValues(alpha: .28)),
-        ),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-            Text('WELCOME BACK', style: TextStyle(color: AppColors.bluePale, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
-            SizedBox(height: 8),
-            Text('Your downloads,\\none place.', style: TextStyle(fontSize: 23, height: 1.18, fontWeight: FontWeight.w900)),
-            SizedBox(height: 8),
-            Text('Manage video and audio with ease.', style: TextStyle(color: AppColors.muted, fontSize: 11)),
-          ])),
-          const SizedBox(width: 8),
-          Container(width: 76, height: 76, decoration: BoxDecoration(color: AppColors.blue.withValues(alpha: .16), shape: BoxShape.circle, border: Border.all(color: AppColors.blueLight.withValues(alpha: .35))),
-            child: const Icon(Icons.cloud_download_rounded, color: AppColors.blueLight, size: 39)),
-        ]),
-      ),
-      const SizedBox(height: 22),
-      const SectionHeading(title: 'Your activity', subtitle: 'A quick look at your download library'),
-      const SizedBox(height: 12),
-      const Row(children: [
-        Expanded(child: StatCard(title: 'Total', value: '0', icon: Icons.video_library_outlined, color: AppColors.blueLight)),
-        SizedBox(width: 10),
-        Expanded(child: StatCard(title: 'Active', value: '0', icon: Icons.downloading_rounded, color: AppColors.orange)),
-      ]),
-      const SizedBox(height: 10),
-      const Row(children: [
-        Expanded(child: StatCard(title: 'Completed', value: '0', icon: Icons.check_circle_outline_rounded, color: AppColors.green)),
-        SizedBox(width: 10),
-        Expanded(child: StatCard(title: 'Failed', value: '0', icon: Icons.error_outline_rounded, color: AppColors.red)),
-      ]),
-      const SizedBox(height: 23),
-      const SectionHeading(title: 'Quick Download', subtitle: 'Paste a link and prepare your download'),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          TextField(controller: urlController, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'Paste video or playlist URL', prefixIcon: Icon(Icons.link_rounded))),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: TypeButton(title: 'Video', icon: Icons.videocam_outlined, selected: type == 'Video', onTap: () => setState(() => type = 'Video'))),
-            const SizedBox(width: 10),
-            Expanded(child: TypeButton(title: 'Audio', icon: Icons.headphones_rounded, selected: type == 'Audio', onTap: () => setState(() => type = 'Audio'))),
-          ]),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: _ChoiceField(label: 'Format', value: format, onTap: () => _showChoice(context, 'Format', ['MP4', 'MKV', 'WEBM', 'MP3', 'M4A'], (v) => setState(() => format = v)))),
-            const SizedBox(width: 10),
-            Expanded(child: _ChoiceField(label: 'Quality', value: quality, onTap: () => _showChoice(context, 'Quality', ['Best', '2160p', '1440p', '1080p', '720p', '480p'], (v) => setState(() => quality = v)))),
-          ]),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 20, 18, 20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF174D8C), AppColors.surface, AppColors.surface],
+              ),
+              border: Border.all(color: AppColors.blue.withValues(alpha: .28)),
+            ),
+            child: Row(children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'WELCOME BACK',
+                      style: TextStyle(
+                        color: AppColors.bluePale,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.8,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Your downloads,\none place.',
+                      style: TextStyle(
+                        fontSize: 23,
+                        height: 1.18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Manage your video and audio library.',
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: AppColors.blue.withValues(alpha: .16),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.blueLight.withValues(alpha: .35),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.cloud_download_rounded,
+                  color: AppColors.blueLight,
+                  size: 39,
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          const SectionHeading(
+            title: 'Your activity',
+            subtitle: 'A quick look at your download library',
+          ),
           const SizedBox(height: 12),
-          Align(alignment: Alignment.centerRight, child: TextButton.icon(
-            onPressed: () => showModalBottomSheet<void>(context: context, backgroundColor: AppColors.surface, showDragHandle: true, builder: (_) => const AdvancedOptionsSheet()),
-            icon: const Icon(Icons.tune_rounded, size: 17), label: const Text('Advanced options'),
-          )),
-          SizedBox(width: double.infinity, height: 52, child: FilledButton.icon(
-            onPressed: startDownload,
-            icon: const Icon(Icons.download_rounded),
-            label: const Text('Start Download', style: TextStyle(fontWeight: FontWeight.w800)),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-          )),
-        ]),
-      ),
-      const SizedBox(height: 22),
-      const SectionHeading(title: 'Device overview', subtitle: 'Live information will appear when the engine is connected'),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
-        child: const Column(children: [
-          _InfoLine(icon: Icons.speed_rounded, title: 'Download speed', value: 'Not connected'),
-          Padding(padding: EdgeInsets.symmetric(vertical: 13), child: Divider()),
-          _InfoLine(icon: Icons.storage_rounded, title: 'Storage used', value: 'Not available'),
-        ]),
-      ),
-      const SizedBox(height: 22),
-      const SectionHeading(title: 'Recent downloads', subtitle: 'Your latest activity'),
-      const SizedBox(height: 12),
-      const EmptyState(icon: Icons.download_for_offline_outlined, title: 'Nothing here yet', message: 'Your downloaded videos and audio will appear here.'),
-    ],
-  );
+          const Row(children: [
+            Expanded(
+              child: StatCard(
+                title: 'Total',
+                value: '0',
+                icon: Icons.video_library_outlined,
+                color: AppColors.blueLight,
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: StatCard(
+                title: 'Active',
+                value: '0',
+                icon: Icons.downloading_rounded,
+                color: AppColors.orange,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          const Row(children: [
+            Expanded(
+              child: StatCard(
+                title: 'Completed',
+                value: '0',
+                icon: Icons.check_circle_outline_rounded,
+                color: AppColors.green,
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: StatCard(
+                title: 'Failed',
+                value: '0',
+                icon: Icons.error_outline_rounded,
+                color: AppColors.red,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 22),
+          Container(
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(children: [
+                  Icon(Icons.add_circle_outline_rounded,
+                      color: AppColors.blueLight, size: 21),
+                  SizedBox(width: 9),
+                  Text(
+                    'Start a new download',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                ]),
+                const SizedBox(height: 7),
+                const Text(
+                  'Add a video or playlist, choose quality and manage every download from one place.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton.icon(
+                    onPressed: onOpenDownloads,
+                    icon: const Icon(Icons.download_rounded),
+                    label: const Text(
+                      'Open Downloads',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.blue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const SectionHeading(
+            title: 'Device overview',
+            subtitle: 'Live information appears when the Android engine is connected',
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Column(children: [
+              _InfoLine(
+                icon: Icons.speed_rounded,
+                title: 'Download speed',
+                value: 'Not connected',
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 13),
+                child: Divider(),
+              ),
+              _InfoLine(
+                icon: Icons.storage_rounded,
+                title: 'Storage used',
+                value: 'Not available',
+              ),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          const SectionHeading(
+            title: 'Recent downloads',
+            subtitle: 'Your latest activity',
+          ),
+          const SizedBox(height: 12),
+          const EmptyState(
+            icon: Icons.download_for_offline_outlined,
+            title: 'Nothing here yet',
+            message: 'Your downloaded videos and audio will appear here.',
+          ),
+        ],
+      );
 }
 
 class _ChoiceField extends StatelessWidget {
@@ -480,19 +607,612 @@ class _InfoLine extends StatelessWidget {
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
+
   @override
   State<DownloadsScreen> createState() => _DownloadsScreenState();
 }
+
 class _DownloadsScreenState extends State<DownloadsScreen> {
+  final urlController = TextEditingController();
+  final customNameController = TextEditingController();
+  String mediaType = 'Video';
+  String videoFormat = 'MP4';
+  String audioFormat = 'MP3';
+  String videoQuality = '1080p';
+  String audioQuality = '192 kbps';
   String filter = 'All';
+
+  bool advancedExpanded = false;
+  bool subtitleOnly = false;
+  bool includeSubtitles = false;
+  bool includeThumbnail = true;
+  bool includeChapters = false;
+  bool createPlaylistSubfolder = true;
+  bool numberPlaylistItems = false;
+  bool createM3u = false;
+  bool trackPlaylist = false;
+  bool useCustomName = false;
+
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 28), children: [
-    const SectionHeading(title: 'Download queue', subtitle: 'Monitor and manage your downloads'),
-    const SizedBox(height: 18),
-    _FilterChips(values: const ['All', 'Active', 'Completed', 'Failed'], selected: filter, onChanged: (v) => setState(() => filter = v)),
-    const SizedBox(height: 34),
-    EmptyState(icon: Icons.downloading_rounded, title: filter == 'All' ? 'Your queue is empty' : 'No $filter downloads', message: 'Downloads you add will appear here with progress and playback controls.'),
-  ]);
+  void dispose() {
+    urlController.dispose();
+    customNameController.dispose();
+    super.dispose();
+  }
+
+  void analyzeLink() {
+    final uri = Uri.tryParse(urlController.text.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid video or playlist URL.')),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Android link analysis is not connected yet. No download has been started.',
+        ),
+        duration: Duration(seconds: 4),
+      ),
+    );
+  }
+
+  void showEngineNotice() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'The Android download engine must be connected before downloads can start.',
+        ),
+        duration: Duration(seconds: 4),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isVideo = mediaType == 'Video';
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+      children: [
+        const SectionHeading(
+          title: 'Add a download',
+          subtitle: 'Analyze a video or playlist and configure every detail',
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'VIDEO OR PLAYLIST URL',
+                style: TextStyle(
+                  color: AppColors.bluePale,
+                  fontSize: 10,
+                  letterSpacing: 1.25,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 9),
+              TextField(
+                controller: urlController,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.go,
+                onSubmitted: (_) => analyzeLink(),
+                decoration: const InputDecoration(
+                  hintText: 'Paste a video or playlist link',
+                  prefixIcon: Icon(Icons.link_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  onPressed: analyzeLink,
+                  icon: const Icon(Icons.manage_search_rounded),
+                  label: const Text(
+                    'Analyze Link',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.blue,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded,
+                      color: AppColors.blueLight, size: 16),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Link details, available streams, playlist items and estimated sizes will appear after Android engine integration.',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 17),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'DOWNLOAD TYPE',
+                style: TextStyle(
+                  color: AppColors.bluePale,
+                  fontSize: 10,
+                  letterSpacing: 1.25,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(
+                    value: 'Video',
+                    label: Text('Video'),
+                    icon: Icon(Icons.videocam_outlined),
+                  ),
+                  ButtonSegment(
+                    value: 'Audio',
+                    label: Text('Audio'),
+                    icon: Icon(Icons.headphones_rounded),
+                  ),
+                ],
+                selected: {mediaType},
+                showSelectedIcon: false,
+                onSelectionChanged: (values) =>
+                    setState(() => mediaType = values.first),
+                style: SegmentedButton.styleFrom(
+                  foregroundColor: AppColors.muted,
+                  selectedForegroundColor: AppColors.text,
+                  selectedBackgroundColor:
+                      AppColors.blue.withValues(alpha: .2),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+              ),
+              const SizedBox(height: 15),
+              Row(children: [
+                Expanded(
+                  child: _ChoiceField(
+                    label: 'Format',
+                    value: isVideo ? videoFormat : audioFormat,
+                    onTap: () => _showChoice(
+                      context,
+                      'Format',
+                      isVideo
+                          ? const ['MP4', 'MKV']
+                          : const ['MP3', 'M4A'],
+                      (value) => setState(() {
+                        if (isVideo) {
+                          videoFormat = value;
+                        } else {
+                          audioFormat = value;
+                        }
+                      }),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _ChoiceField(
+                    label: isVideo ? 'Target quality' : 'Audio bitrate',
+                    value: isVideo ? videoQuality : audioQuality,
+                    onTap: () => _showChoice(
+                      context,
+                      isVideo ? 'Target quality' : 'Audio bitrate',
+                      isVideo
+                          ? const [
+                              'Best available',
+                              '2160p',
+                              '1440p',
+                              '1080p',
+                              '720p',
+                              '480p',
+                              '360p',
+                            ]
+                          : const [
+                              '320 kbps',
+                              '256 kbps',
+                              '192 kbps',
+                              '128 kbps',
+                            ],
+                      (value) => setState(() {
+                        if (isVideo) {
+                          videoQuality = value;
+                        } else {
+                          audioQuality = value;
+                        }
+                      }),
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 13),
+              const Row(children: [
+                Icon(Icons.data_usage_rounded,
+                    color: AppColors.blueLight, size: 17),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Estimated size',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Text(
+                  'Available after analysis',
+                  style: TextStyle(
+                    color: AppColors.subtle,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ]),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                onTap: () =>
+                    setState(() => advancedExpanded = !advancedExpanded),
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.blue.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(
+                    Icons.tune_rounded,
+                    color: AppColors.blueLight,
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Advanced options',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                ),
+                subtitle: const Text(
+                  'Subtitles, thumbnails, playlist and file naming',
+                  style: TextStyle(color: AppColors.muted, fontSize: 11),
+                ),
+                trailing: Icon(
+                  advancedExpanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.blueLight,
+                ),
+              ),
+              if (advancedExpanded) ...[
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _OptionSectionTitle(title: 'SUBTITLES'),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: subtitleOnly,
+                        onChanged: (value) =>
+                            setState(() => subtitleOnly = value),
+                        title: const Text('Subtitles only',
+                            style: TextStyle(fontSize: 13)),
+                        subtitle: const Text(
+                          'Download subtitle files without media',
+                          style: TextStyle(color: AppColors.muted, fontSize: 11),
+                        ),
+                        activeThumbColor: AppColors.blueLight,
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: includeSubtitles,
+                        onChanged: (value) =>
+                            setState(() => includeSubtitles = value),
+                        title: const Text('Include subtitles',
+                            style: TextStyle(fontSize: 13)),
+                        subtitle: const Text(
+                          'Available languages will be detected from the link',
+                          style: TextStyle(color: AppColors.muted, fontSize: 11),
+                        ),
+                        activeThumbColor: AppColors.blueLight,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Subtitle formats',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      const Wrap(
+                        spacing: 7,
+                        children: [
+                          _StaticOptionChip(label: 'SRT', selected: true),
+                          _StaticOptionChip(label: 'VTT'),
+                          _StaticOptionChip(label: 'ASS'),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+                      const _OptionSectionTitle(title: 'VIDEO OPTIONS'),
+                      if (isVideo) ...[
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: includeThumbnail,
+                          onChanged: (value) =>
+                              setState(() => includeThumbnail = value),
+                          title: const Text('Embed thumbnail as cover',
+                              style: TextStyle(fontSize: 13)),
+                          activeThumbColor: AppColors.blueLight,
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: includeChapters,
+                          onChanged: (value) =>
+                              setState(() => includeChapters = value),
+                          title: const Text('Include chapters',
+                              style: TextStyle(fontSize: 13)),
+                          activeThumbColor: AppColors.blueLight,
+                        ),
+                      ] else
+                        const Text(
+                          'Video-only options are unavailable for audio downloads.',
+                          style: TextStyle(color: AppColors.subtle, fontSize: 11),
+                        ),
+                      const SizedBox(height: 8),
+                      const _OptionSectionTitle(title: 'PLAYLIST OPTIONS'),
+                      _DisabledOptionRow(
+                        title: 'Create playlist subfolder',
+                        subtitle: 'Available after playlist detection',
+                        value: createPlaylistSubfolder,
+                      ),
+                      _DisabledOptionRow(
+                        title: 'Number playlist items',
+                        subtitle: 'Available after playlist detection',
+                        value: numberPlaylistItems,
+                      ),
+                      _DisabledOptionRow(
+                        title: 'Create M3U playlist file',
+                        subtitle: 'Available after playlist detection',
+                        value: createM3u,
+                      ),
+                      _DisabledOptionRow(
+                        title: 'Track playlist for updates',
+                        subtitle: 'Available after playlist detection',
+                        value: trackPlaylist,
+                      ),
+                      const SizedBox(height: 8),
+                      const _OptionSectionTitle(title: 'FILE NAMING'),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: useCustomName,
+                        onChanged: (value) =>
+                            setState(() => useCustomName = value),
+                        title: const Text('Use custom file name',
+                            style: TextStyle(fontSize: 13)),
+                        activeThumbColor: AppColors.blueLight,
+                      ),
+                      if (useCustomName) ...[
+                        const SizedBox(height: 5),
+                        TextField(
+                          controller: customNameController,
+                          decoration: const InputDecoration(
+                            hintText: 'Enter a custom file or playlist name',
+                            prefixIcon: Icon(Icons.drive_file_rename_outline),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      const Row(children: [
+                        Icon(Icons.folder_outlined,
+                            color: AppColors.blueLight, size: 18),
+                        SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            'Save location',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                          ),
+                        ),
+                        Text(
+                          'Default app folder',
+                          style: TextStyle(color: AppColors.muted, fontSize: 11),
+                        ),
+                      ]),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.blue.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: AppColors.blue.withValues(alpha: .24)),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.construction_outlined,
+                  color: AppColors.blueLight, size: 19),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'The Android download engine is not connected yet. Link analysis, stream detection and queue actions will be enabled when the Android engine is integrated.',
+                  style: TextStyle(
+                    color: AppColors.bluePale,
+                    fontSize: 11,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: null,
+              icon: const Icon(Icons.playlist_add_rounded),
+              label: const Text('Add to Queue'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                side: const BorderSide(color: AppColors.border),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: null,
+              icon: const Icon(Icons.download_rounded),
+              label: const Text('Download Now'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                backgroundColor: AppColors.blue,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 25),
+        const SectionHeading(
+          title: 'Download queue',
+          subtitle: 'Track progress, speed, remaining time and task status',
+        ),
+        const SizedBox(height: 13),
+        _FilterChips(
+          values: const [
+            'All',
+            'Downloading',
+            'Paused',
+            'Queued',
+            'Completed',
+            'Failed',
+          ],
+          selected: filter,
+          onChanged: (value) => setState(() => filter = value),
+        ),
+        const SizedBox(height: 24),
+        EmptyState(
+          icon: Icons.downloading_rounded,
+          title: filter == 'All' ? 'Your queue is empty' : 'No ' + filter + ' downloads',
+          message:
+              'Once the Android engine is connected, your downloads and their controls will appear here.',
+        ),
+      ],
+    );
+  }
+}
+
+class _OptionSectionTitle extends StatelessWidget {
+  const _OptionSectionTitle({required this.title});
+  final String title;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 5),
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: AppColors.bluePale,
+            fontSize: 10,
+            letterSpacing: 1.2,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      );
+}
+
+class _StaticOptionChip extends StatelessWidget {
+  const _StaticOptionChip({required this.label, this.selected = false});
+  final String label;
+  final bool selected;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.blue.withValues(alpha: .18) : AppColors.backgroundDeep,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: selected ? AppColors.blue : AppColors.border),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.bluePale : AppColors.muted,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+}
+
+class _DisabledOptionRow extends StatelessWidget {
+  const _DisabledOptionRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+  });
+  final String title;
+  final String subtitle;
+  final bool value;
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: .48,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: value,
+          onChanged: null,
+          title: Text(title, style: const TextStyle(fontSize: 12)),
+          subtitle: Text(
+            subtitle,
+            style: const TextStyle(color: AppColors.muted, fontSize: 10),
+          ),
+        ),
+      );
 }
 
 class PlaylistsScreen extends StatelessWidget {
