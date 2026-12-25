@@ -6,13 +6,13 @@ void main() {
 }
 
 class AppColors {
-  static const background = Color(0xFF071321);
-  static const surface = Color(0xFF101F31);
-  static const surfaceAlt = Color(0xFF172A40);
-  static const blue = Color(0xFF39A9FF);
-  static const blueDark = Color(0xFF173E60);
+  static const background = Color(0xFF061A33);
+  static const surface = Color(0xFF102B4D);
+  static const surfaceAlt = Color(0xFF17385F);
+  static const blue = Color(0xFF168BFF);
+  static const blueDark = Color(0xFF0B4D91);
   static const text = Color(0xFFF2F7FC);
-  static const muted = Color(0xFF91A4B8);
+  static const muted = Color(0xFFA7BBD4);
   static const green = Color(0xFF36D399);
   static const orange = Color(0xFFFFB454);
   static const red = Color(0xFFFF6B78);
@@ -39,6 +39,12 @@ class El3AlmeyApp extends StatelessWidget {
           backgroundColor: AppColors.background,
           foregroundColor: AppColors.text,
           elevation: 0,
+          centerTitle: false,
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: Color(0xFF081F3B),
+          indicatorColor: AppColors.blueDark,
+          height: 70,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
@@ -62,9 +68,113 @@ class El3AlmeyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const MainShell(),
+      home: const AppSplashScreen(),
     );
   }
+}
+
+
+class AppSplashScreen extends StatefulWidget {
+  const AppSplashScreen({super.key});
+  @override
+  State<AppSplashScreen> createState() => _AppSplashScreenState();
+}
+
+class _AppSplashScreenState extends State<AppSplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _scale = Tween<double>(begin: .78, end: 1).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
+    _controller.forward();
+    Future.delayed(const Duration(milliseconds: 2200), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) => const MainShell(),
+          transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+          transitionDuration: const Duration(milliseconds: 350),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0A3976), AppColors.background, Color(0xFF03132B)],
+        ),
+      ),
+      child: SafeArea(
+        child: FadeTransition(
+          opacity: _fade,
+          child: ScaleTransition(
+            scale: _scale,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Spacer(),
+                AppLogo(size: 148, glow: true),
+                SizedBox(height: 28),
+                Text('El3Almey', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+                SizedBox(height: 5),
+                Text('Download Manager', style: TextStyle(fontSize: 17, color: Color(0xFFDCEBFF), fontWeight: FontWeight.w600)),
+                Spacer(),
+                Text('Download Faster. Enjoy More.', style: TextStyle(color: Color(0xFFD2E4FF), fontSize: 13)),
+                SizedBox(height: 25),
+                SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.blue)),
+                SizedBox(height: 12),
+                Text('Initializing...', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                SizedBox(height: 35),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 42, this.glow = false});
+  final double size;
+  final bool glow;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF71CEFF), AppColors.blue, Color(0xFF0755B5)],
+      ),
+      border: Border.all(color: const Color(0xFFB7E5FF), width: size * .025),
+      boxShadow: glow ? [BoxShadow(color: AppColors.blue.withOpacity(.45), blurRadius: 30, spreadRadius: 4)] : null,
+    ),
+    child: Icon(Icons.download_rounded, color: Colors.white, size: size * .62),
+  );
 }
 
 class MainShell extends StatefulWidget {
@@ -116,19 +226,7 @@ class _MainShellState extends State<MainShell> {
         titleSpacing: 20,
         title: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: AppColors.blue,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.download_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
+            const AppLogo(size: 38),
             const SizedBox(width: 11),
             Text(
               titles[selected],
