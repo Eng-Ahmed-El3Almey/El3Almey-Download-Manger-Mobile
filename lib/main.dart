@@ -1233,29 +1233,6 @@ class _OptionSectionTitle extends StatelessWidget {
       );
 }
 
-class _StaticOptionChip extends StatelessWidget {
-  const _StaticOptionChip({required this.label, this.selected = false});
-  final String label;
-  final bool selected;
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.blue.withValues(alpha: .18) : AppColors.backgroundDeep,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? AppColors.blue : AppColors.border),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? AppColors.bluePale : AppColors.muted,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-}
-
 class _DisabledOptionRow extends StatelessWidget {
   const _DisabledOptionRow({
     required this.title,
