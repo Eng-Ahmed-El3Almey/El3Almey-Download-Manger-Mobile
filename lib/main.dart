@@ -9,7 +9,7 @@ class AppColors {
   static const background = Color(0xFF061A33);
   static const surface = Color(0xFF102B4D);
   static const surfaceAlt = Color(0xFF17385F);
-  static const blue = Color(0xFF168BFF);
+  static const blue = Color(0xFF1F7BFF);
   static const blueDark = Color(0xFF0B4D91);
   static const text = Color(0xFFF2F7FC);
   static const muted = Color(0xFFA7BBD4);
@@ -168,7 +168,7 @@ class AppLogo extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF71CEFF), AppColors.blue, Color(0xFF0755B5)],
+        colors: [Color(0xFF77B7FF), AppColors.blue, Color(0xFF1F7BFF)],
       ),
       border: Border.all(color: const Color(0xFFB7E5FF), width: size * .025),
       boxShadow: glow ? [BoxShadow(color: AppColors.blue.withOpacity(.45), blurRadius: 30, spreadRadius: 4)] : null,
