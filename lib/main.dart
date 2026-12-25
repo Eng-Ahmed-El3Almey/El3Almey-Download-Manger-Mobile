@@ -621,6 +621,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   String videoQuality = '1080p';
   String audioQuality = '192 kbps';
   String filter = 'All';
+  String existingFileAction = 'Skip existing files';
+  final Set<String> selectedSubtitleFormats = {'SRT'};
 
   bool advancedExpanded = false;
   bool subtitleOnly = false;
@@ -954,13 +956,42 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         ),
                       ),
                       const SizedBox(height: 7),
-                      const Wrap(
+                      Wrap(
                         spacing: 7,
-                        children: [
-                          _StaticOptionChip(label: 'SRT', selected: true),
-                          _StaticOptionChip(label: 'VTT'),
-                          _StaticOptionChip(label: 'ASS'),
-                        ],
+                        children: ['SRT', 'VTT', 'ASS'].map((format) {
+                          final selected = selectedSubtitleFormats.contains(format);
+                          return FilterChip(
+                            label: Text(format),
+                            selected: selected,
+                            showCheckmark: false,
+                            onSelected: (value) => setState(() {
+                              if (value) {
+                                selectedSubtitleFormats.add(format);
+                              } else {
+                                selectedSubtitleFormats.remove(format);
+                              }
+                            }),
+                            backgroundColor: AppColors.backgroundDeep,
+                            selectedColor: AppColors.blue.withValues(alpha: .18),
+                            side: BorderSide(
+                              color: selected ? AppColors.blue : AppColors.border,
+                            ),
+                            labelStyle: TextStyle(
+                              color: selected ? AppColors.bluePale : AppColors.muted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 9),
+                      const _LockedChoiceRow(
+                        title: 'Subtitle language',
+                        value: 'Detected after link analysis',
+                      ),
+                      const _LockedChoiceRow(
+                        title: 'Audio track',
+                        value: 'Default track · detected after analysis',
                       ),
                       const SizedBox(height: 15),
                       const _OptionSectionTitle(title: 'VIDEO OPTIONS'),
@@ -1047,6 +1078,23 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                           style: TextStyle(color: AppColors.muted, fontSize: 11),
                         ),
                       ]),
+                      const SizedBox(height: 10),
+                      const _LockedChoiceRow(
+                        title: 'Change save location',
+                        value: 'Android folder picker integration required',
+                      ),
+                      const SizedBox(height: 8),
+                      const _OptionSectionTitle(title: 'EXISTING FILES'),
+                      _ChoiceField(
+                        label: 'If the file already exists',
+                        value: existingFileAction,
+                        onTap: () => _showChoice(
+                          context,
+                          'Existing file behavior',
+                          const ['Skip existing files', 'Rename new file', 'Ask me each time'],
+                          (value) => setState(() => existingFileAction = value),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1136,6 +1184,35 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       ],
     );
   }
+}
+
+
+class _LockedChoiceRow extends StatelessWidget {
+  const _LockedChoiceRow({required this.title, required this.value});
+  final String title;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(color: AppColors.subtle, fontSize: 10),
+            ),
+          ),
+          const SizedBox(width: 5),
+          const Icon(Icons.lock_outline_rounded, color: AppColors.subtle, size: 14),
+        ]),
+      );
 }
 
 class _OptionSectionTitle extends StatelessWidget {
