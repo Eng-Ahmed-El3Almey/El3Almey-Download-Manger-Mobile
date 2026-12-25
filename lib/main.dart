@@ -658,17 +658,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  void showEngineNotice() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'The Android download engine must be connected before downloads can start.',
-        ),
-        duration: Duration(seconds: 4),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isVideo = mediaType == 'Video';
@@ -1221,7 +1210,7 @@ class PlaylistsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 28), children: const [
     SectionHeading(title: 'Playlist downloads', subtitle: 'Organize and download complete playlists'),
     SizedBox(height: 20),
-    EmptyState(icon: Icons.queue_music_rounded, title: 'No playlists added', message: 'Paste a playlist URL in Quick Download to see its videos and choose what to download.'),
+    EmptyState(icon: Icons.queue_music_rounded, title: 'No playlists added', message: 'Paste a playlist URL in Downloads to see its videos and choose what to download.'),
   ]);
 }
 
@@ -1319,7 +1308,7 @@ class AdvancedOptionsSheet extends StatelessWidget {
       SizedBox(height: 17),
       SettingsRow(icon: Icons.subtitles_outlined, title: 'Subtitles', subtitle: 'Subtitle selection will be connected to the download engine.'),
       SettingsRow(icon: Icons.playlist_play_rounded, title: 'Playlist options', subtitle: 'Choose playlist items when playlist support is connected.'),
-      SettingsRow(icon: Icons.high_quality_outlined, title: 'Video quality', subtitle: 'Quality choices are available in Quick Download.'),
+      SettingsRow(icon: Icons.high_quality_outlined, title: 'Video quality', subtitle: 'Quality choices are available in Downloads.'),
     ]),
   ));
 }
