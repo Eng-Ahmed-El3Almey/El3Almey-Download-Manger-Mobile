@@ -3,7 +3,6 @@ package com.el3almey.el3almey_download_manager_mobile
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import com.yausername.youtubedl_android.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import io.flutter.embedding.android.FlutterActivity
@@ -99,7 +98,7 @@ class MainActivity : FlutterActivity(), MethodChannel.MethodCallHandler, EventCh
                         if (!downloadRoot.exists() && !downloadRoot.mkdirs()) {
                             throw IllegalStateException("Cannot create the download folder.")
                         }
-                        val safeName = customName.replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+                        val safeName = customName.replace(Regex("""[\\/:*?"<>|]"""), "_")
                         val outputName = if (safeName.isNotBlank()) "$safeName.%(ext)s" else "%(title)s.%(ext)s"
                         val request = YoutubeDLRequest(url)
                         request.addOption("--no-playlist")
@@ -153,7 +152,6 @@ class MainActivity : FlutterActivity(), MethodChannel.MethodCallHandler, EventCh
     private fun initializeEngine() {
         if (initialized) return
         YoutubeDL.getInstance().init(applicationContext)
-        FFmpeg.getInstance().init(applicationContext)
         initialized = true
     }
 
