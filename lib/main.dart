@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import 'services/download_engine.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -623,6 +627,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   String filter = 'All';
   String existingFileAction = 'Skip existing files';
   final Set<String> selectedSubtitleFormats = {'SRT'};
+  Map<String, dynamic>? analyzedInfo;
+  bool isAnalyzing = false;
+  bool isDownloading = false;
+  double downloadProgress = 0;
+  String? activeProcessId;
+  String? downloadMessage;
+  StreamSubscription<Map<String, dynamic>>? progressSubscription;
 
   bool advancedExpanded = false;
   bool subtitleOnly = false;
@@ -636,28 +647,122 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   bool useCustomName = false;
 
   @override
+  void initState() {
+    super.initState();
+    progressSubscription = DownloadEngine.progress.listen((event) {
+      if (!mounted) return;
+      final status = event['status'] as String?;
+      setState(() {
+        if (status == 'progress') {
+          downloadProgress = ((event['progress'] as num?)?.toDouble() ?? 0).clamp(0, 100);
+        } else if (status == 'completed') {
+          isDownloading = false;
+          downloadProgress = 100;
+          downloadMessage = 'Download completed successfully.';
+          activeProcessId = null;
+        } else if (status == 'failed') {
+          isDownloading = false;
+          downloadMessage = event['message']?.toString() ?? 'Download failed.';
+          activeProcessId = null;
+        }
+      });
+      if (status == 'completed' || status == 'failed') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(downloadMessage ?? 'Download finished.')),
+        );
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    progressSubscription?.cancel();
     urlController.dispose();
     customNameController.dispose();
     super.dispose();
   }
 
-  void analyzeLink() {
-    final uri = Uri.tryParse(urlController.text.trim());
+  Future<void> analyzeLink() async {
+    final url = urlController.text.trim();
+    final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid video or playlist URL.')),
       );
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Android link analysis is not connected yet. No download has been started.',
-        ),
-        duration: Duration(seconds: 4),
-      ),
-    );
+    FocusScope.of(context).unfocus();
+    setState(() {
+      isAnalyzing = true;
+      analyzedInfo = null;
+      downloadMessage = null;
+    });
+    try {
+      final info = await DownloadEngine.analyze(url);
+      if (!mounted) return;
+      setState(() {
+        analyzedInfo = info;
+        isAnalyzing = false;
+      });
+      final formats = (info['formats'] as List?)?.length ?? 0;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Link analyzed. $formats formats found.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => isAnalyzing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Analysis failed: $error'), duration: const Duration(seconds: 6)),
+      );
+    }
+  }
+
+  Future<void> startDownload() async {
+    final info = analyzedInfo;
+    if (info == null || isDownloading) return;
+    final formats = (info['formats'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    String? formatId;
+    if (mediaType == 'Video') {
+      final targetHeight = int.tryParse(videoQuality.replaceAll('p', ''));
+      final candidates = formats.where((item) {
+        final height = (item['height'] as num?)?.toInt() ?? 0;
+        final codec = item['vcodec']?.toString() ?? 'none';
+        return height > 0 && codec != 'none' &&
+            (targetHeight == null || videoQuality == 'Best available' || height <= targetHeight);
+      }).toList()
+        ..sort((a, b) => ((b['height'] as num?)?.toInt() ?? 0)
+            .compareTo((a['height'] as num?)?.toInt() ?? 0));
+      if (candidates.isNotEmpty) formatId = candidates.first['formatId']?.toString();
+    }
+    final extension = mediaType == 'Video' ? videoFormat.toLowerCase() : audioFormat.toLowerCase();
+    setState(() {
+      isDownloading = true;
+      downloadProgress = 0;
+      downloadMessage = 'Preparing download...';
+    });
+    try {
+      final processId = await DownloadEngine.download(
+        url: urlController.text.trim(),
+        mediaType: mediaType,
+        extension: extension,
+        formatId: formatId,
+        customName: useCustomName ? customNameController.text.trim() : null,
+      );
+      if (!mounted) return;
+      setState(() {
+        activeProcessId = processId;
+        downloadMessage = 'Downloading to the app Downloads folder.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => isDownloading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start download: $error')),
+      );
+    }
   }
 
   @override
@@ -706,10 +811,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 width: double.infinity,
                 height: 48,
                 child: FilledButton.icon(
-                  onPressed: analyzeLink,
-                  icon: const Icon(Icons.manage_search_rounded),
-                  label: const Text(
-                    'Analyze Link',
+                  onPressed: isAnalyzing ? null : analyzeLink,
+                  icon: isAnalyzing
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.manage_search_rounded),
+                  label: Text(
+                    isAnalyzing ? 'Analyzing...' : 'Analyze Link',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   style: FilledButton.styleFrom(
@@ -721,25 +828,49 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline_rounded,
-                      color: AppColors.blueLight, size: 16),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Link details, available streams, playlist items and estimated sizes will appear after Android engine integration.',
-                      style: TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                        height: 1.45,
+              if (analyzedInfo != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundDeep,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: AppColors.blue.withValues(alpha: .35)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(analyzedInfo!['title']?.toString() ?? 'Media found',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                      if ((analyzedInfo!['uploader']?.toString() ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(analyzedInfo!['uploader'].toString(),
+                          style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                      ],
+                      const SizedBox(height: 7),
+                      Text(
+                        '${(analyzedInfo!['formats'] as List? ?? const []).length} available formats detected',
+                        style: const TextStyle(color: AppColors.bluePale, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 10),
+                const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: AppColors.blueLight, size: 16),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Analyze a supported media link to retrieve its title and available formats before downloading.',
+                        style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.45),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -1110,15 +1241,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: AppColors.blue.withValues(alpha: .24)),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.construction_outlined,
+              Icon(isDownloading ? Icons.downloading_rounded : Icons.folder_open_rounded,
                   color: AppColors.blueLight, size: 19),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'The Android download engine is not connected yet. Link analysis, stream detection and queue actions will be enabled when the Android engine is integrated.',
+                  downloadMessage ?? 'Downloads are saved in the app-specific Downloads/El3Almey folder. Playlist selection and background queue controls are being added next.',
                   style: TextStyle(
                     color: AppColors.bluePale,
                     fontSize: 11,
@@ -1145,9 +1276,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton.icon(
-              onPressed: null,
+              onPressed: analyzedInfo == null || isDownloading ? null : startDownload,
               icon: const Icon(Icons.download_rounded),
-              label: const Text('Download Now'),
+              label: Text(isDownloading ? 'Downloading...' : 'Download Now'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
                 backgroundColor: AppColors.blue,
@@ -1156,6 +1287,39 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             ),
           ),
         ]),
+        if (isDownloading || downloadProgress > 0) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(child: Text('Current transfer', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+                Text('${downloadProgress.toStringAsFixed(1)}%', style: const TextStyle(color: AppColors.bluePale, fontWeight: FontWeight.w800, fontSize: 12)),
+              ]),
+              const SizedBox(height: 9),
+              LinearProgressIndicator(value: downloadProgress / 100, minHeight: 6, borderRadius: BorderRadius.circular(8)),
+              const SizedBox(height: 10),
+              if (activeProcessId != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final canceled = await DownloadEngine.cancel(activeProcessId!);
+                      if (!mounted) return;
+                      if (canceled) setState(() { isDownloading = false; activeProcessId = null; downloadMessage = 'Download canceled.'; });
+                    },
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    label: const Text('Cancel download'),
+                  ),
+                ),
+            ]),
+          ),
+        ],
         const SizedBox(height: 25),
         const SectionHeading(
           title: 'Download queue',
