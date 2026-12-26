@@ -47,7 +47,9 @@ class MainActivity : FlutterActivity(), MethodChannel.MethodCallHandler, EventCh
                 worker.execute {
                     try {
                         initializeEngine()
-                        val info = YoutubeDL.getInstance().getInfo(url)
+                        val analysisRequest = YoutubeDLRequest(url)
+                        analysisRequest.addOption("--no-playlist")
+                        val info = YoutubeDL.getInstance().getInfo(analysisRequest)
                         val formats = info.formats.orEmpty().mapNotNull { format ->
                             val id = format.formatId ?: return@mapNotNull null
                             mapOf(
@@ -87,6 +89,7 @@ class MainActivity : FlutterActivity(), MethodChannel.MethodCallHandler, EventCh
                 val formatId = call.argument<String>("formatId")
                 val extension = call.argument<String>("extension") ?: if (mediaType == "Audio") "mp3" else "mp4"
                 val customName = call.argument<String>("customName")?.trim().orEmpty()
+                val audioQuality = call.argument<String>("audioQuality") ?: "192K"
                 val processId = UUID.randomUUID().toString()
                 activeProcessId = processId
                 worker.execute {
@@ -106,7 +109,7 @@ class MainActivity : FlutterActivity(), MethodChannel.MethodCallHandler, EventCh
                             request.addOption("-f", "bestaudio/best")
                             request.addOption("-x")
                             request.addOption("--audio-format", extension.lowercase())
-                            request.addOption("--audio-quality", "0")
+                            request.addOption("--audio-quality", audioQuality)
                         } else {
                             val selection = if (!formatId.isNullOrBlank()) {
                                 "$formatId+bestaudio/$formatId/bestvideo+bestaudio/best"
