@@ -750,6 +750,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         extension: extension,
         formatId: formatId,
         customName: useCustomName ? customNameController.text.trim() : null,
+        audioQuality: '${audioQuality.split(' ').first}K',
       );
       if (!mounted) return;
       setState(() {
