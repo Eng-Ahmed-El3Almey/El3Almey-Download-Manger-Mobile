@@ -1013,7 +1013,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ),
           child: Column(
             children: [
-              ListTile(
+              Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                child: ListTile(
                 onTap: () =>
                     setState(() => advancedExpanded = !advancedExpanded),
                 leading: Container(
@@ -1043,6 +1046,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                       : Icons.keyboard_arrow_down_rounded,
                   color: AppColors.blueLight,
                 ),
+              ),
               ),
               if (advancedExpanded) ...[
                 const Divider(height: 1),
