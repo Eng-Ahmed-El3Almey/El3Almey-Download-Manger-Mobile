@@ -654,7 +654,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       final status = event['status'] as String?;
       setState(() {
         if (status == 'progress') {
-          downloadProgress = ((event['progress'] as num?)?.toDouble() ?? 0).clamp(0, 100);
+          downloadProgress = ((event['progress'] as num?)?.toDouble() ?? 0).clamp(0, 100).toDouble();
         } else if (status == 'completed') {
           isDownloading = false;
           downloadProgress = 100;
