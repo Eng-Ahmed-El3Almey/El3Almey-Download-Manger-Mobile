@@ -35,6 +35,7 @@ class DownloadEngine {
     required String extension,
     String? formatId,
     String? customName,
+    String audioQuality = "192K",
   }) async {
     final result = await _methods.invokeMapMethod<String, dynamic>(
       'download',
@@ -44,6 +45,7 @@ class DownloadEngine {
         'extension': extension,
         'formatId': formatId,
         'customName': customName,
+        'audioQuality': audioQuality,
       },
     );
     final processId = result?['processId'] as String?;
